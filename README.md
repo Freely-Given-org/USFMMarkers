@@ -1,5 +1,14 @@
 # USFM Markers (BibleOrgSys/BOS USFM Markers)
 
+> [!IMPORTANT]
+> **This repository is no longer maintained.** The USFM markers are now part of [BibleOrgSys](https://github.com/Freely-Given-org/BibleOrgSys), and have been updated for USFM 3.1.1:
+>
+> - the master data file: [USFM3Markers_Tables.tsv](https://github.com/Freely-Given-org/BibleOrgSys/blob/main/Rust/usfm_markers/USFM3Markers_Tables.tsv)
+> - the Rust crate: [usfm_markers](https://github.com/Freely-Given-org/BibleOrgSys/tree/main/Rust/usfm_markers)
+> - the Python package (which uses the Rust crate): [usfm_markers_py](https://github.com/Freely-Given-org/BibleOrgSys/tree/main/Rust/usfm_markers_py)
+>
+> Please make any suggestions or corrections there.
+
 A set of tables encoding USFM 3 markers from https://ubsicap.github.io/usfm (forked here as https://github.com/Freely-Given-org/usfm). See also https://docs.usfm.bible.
 
 ## Introduction
