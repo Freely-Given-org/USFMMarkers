@@ -1,5 +1,6 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+#!/usr/bin/env -S uv run
+# -\*- coding: utf-8 -\*-
+# SPDX-License-Identifier: MPL-2.0
 #
 # USFM3MarkersConverter.py
 #
@@ -7,20 +8,9 @@
 #
 # Copyright (C) 2011-2022 Robert Hunt
 # Author: Robert Hunt <Freely.Given.org+BOS@gmail.com>
-# License: See gpl-3.0.txt
-#
-#   This program is free software: you can redistribute it and/or modify
-#   it under the terms of the GNU General Public License as published by
-#   the Free Software Foundation, either version 3 of the License, or
-#   (at your option) any later version.
-#
-#   This program is distributed in the hope that it will be useful,
-#   but WITHOUT ANY WARRANTY; without even the implied warranty of
-#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#   GNU General Public License for more details.
-#
-#   You should have received a copy of the GNU General Public License
-#   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """
 Module handling USFM3Markers.xml and to export to JSON, C, and Python data tables.
@@ -36,13 +26,13 @@ import BibleOrgSysGlobals
 from BibleOrgSysGlobals import fnPrint, vPrint, dPrint
 
 
-LAST_MODIFIED_DATE = '2022-03-28' # by RJH
+LAST_MODIFIED_DATE = '2023-10-12' # by RJH
 SHORT_PROGRAM_NAME = "USFM3MarkersConverter"
 PROGRAM_NAME = "USFM3 Markers converter"
-PROGRAM_VERSION = '0.07'
+PROGRAM_VERSION = '0.08'
 programNameVersion = f'{SHORT_PROGRAM_NAME} v{PROGRAM_VERSION}'
 
-debuggingThisModule = False
+DEBUGGING_THIS_MODULE = False
 
 
 
@@ -87,9 +77,10 @@ class USFM3MarkersConverter:
         """
         if self._XMLTree is None: # We mustn't have already have loaded the data
             if XMLFileOrFilepath is None:
-                # XMLFileOrFilepath = BibleOrgSysGlobals.BOS_DATAFILES_FOLDERPATH.joinpath( self._filenameBase + '.xml' ) # Relative to module, not cwd
-                import importlib.resources # From Python 3.7 onwards -- handles zipped resources also
-                XMLFileOrFilepath = importlib.resources.open_text('BibleOrgSys.DataFiles', self._filenameBase + '.xml')
+                # # XMLFileOrFilepath = BibleOrgSysGlobals.BOS_DATAFILES_FOLDERPATH.joinpath( f'{self._filenameBase}.xml' ) # Relative to module, not cwd
+                # import importlib.resources # From Python 3.7 onwards -- handles zipped resources also
+                # XMLFileOrFilepath = importlib.resources.files('BibleOrgSys.DataFiles').joinpath( f'{self._filenameBase}.xml' )
+                XMLFileOrFilepath = os.path.join('../sourceXML', f'{self._filenameBase}.xml')
 
             self.__load( XMLFileOrFilepath )
             if BibleOrgSysGlobals.strictCheckingFlag:
@@ -108,9 +99,9 @@ class USFM3MarkersConverter:
         self.__XMLFileOrFilepath = XMLFileOrFilepath
         assert self._XMLTree is None or len(self._XMLTree)==0 # Make sure we're not doing this twice
 
-        vPrint( 'Info', debuggingThisModule, _("Loading USFM3Markers XML file from {!r}…").format( self.__XMLFileOrFilepath ) )
+        vPrint( 'Info', DEBUGGING_THIS_MODULE, _("Loading USFM3Markers XML file from {!r}…").format( self.__XMLFileOrFilepath ) )
         self._XMLTree = ElementTree().parse( self.__XMLFileOrFilepath )
-        assert self._XMLTree # Fail here if we didn't load anything at all
+        assert len(self._XMLTree) # Fail here if we didn't load anything at all
 
         if self._XMLTree.tag == self._treeTag:
             header = self._XMLTree[0]
@@ -146,7 +137,7 @@ class USFM3MarkersConverter:
         """
         Check/validate the loaded data.
         """
-        assert self._XMLTree
+        assert len(self._XMLTree)
 
         uniqueDict = {}
         for elementName in self._uniqueElements: uniqueDict["Element_"+elementName] = []
@@ -249,8 +240,8 @@ class USFM3MarkersConverter:
         Loads (and pivots) the data (not including the header) into suitable Python containers to use in a Python program.
         (Of course, you can just use the elementTree in self._XMLTree if you prefer.)
         """
-        assert self._XMLTree
-        if self.__DataDicts: # We've already done an import/restructuring -- no need to repeat it
+        assert len(self._XMLTree)
+        if len(self.__DataDicts): # We've already done an import/restructuring -- no need to repeat it
             return self.__DataDicts
 
         # Load and validate entries and create the dictionaries and lists
@@ -264,7 +255,7 @@ class USFM3MarkersConverter:
             # Get the required information out of the tree for this element
             # Start with the compulsory elements
             nameEnglish = element.find('nameEnglish').text # This name is really just a comment element
-            #dPrint( 'Quiet', debuggingThisModule, "Processing", nameEnglish )
+            #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "Processing", nameEnglish )
             marker = element.find('marker').text
             if marker.lower() != marker:
                 logging.error( _("Marker {!r} should be lower case").format( marker ) )
@@ -277,7 +268,7 @@ class USFM3MarkersConverter:
             elif level == 'Note': noteMarkersList.append( marker )
             else: logging.error( _("Unexpected {!r} level field for marker {!r}").format( level, marker ) )
             highestNumberSuffix = element.find('highestNumberSuffix').text
-            if  highestNumberSuffix not in ( 'None', '3','4','5','6','7','8','9' ):
+            if  highestNumberSuffix not in ( 'None', '2','3','4','5','6','7','8','9' ):
                 logging.error( _("Unexpected {!r} highestNumberSuffix field for marker {!r}").format( highestNumberSuffix, marker ) )
             numberableFlag = highestNumberSuffix != 'None'
             if numberableFlag and level == 'Character':
@@ -324,7 +315,7 @@ class USFM3MarkersConverter:
                     if marker.endswith('-s') or marker.endswith('-e'):
                         # Numberical suffix can't just be appended to the end of these
                         numberedMarker = f'{marker[:-2]}{suffix}{marker[-2:]}'
-                        #dPrint( 'Quiet', debuggingThisModule, f"Marker '{marker}' led to '{numberedMarker}'" )
+                        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, f"Marker '{marker}' led to '{numberedMarker}'" )
                     else: # not a milestone start/end marker
                         numberedMarker = marker + str(suffix)
                     backConversionDict[numberedMarker] = marker
@@ -344,12 +335,12 @@ class USFM3MarkersConverter:
                 else: numberedInternalMarkersList.append( marker )
                 if deprecatedFlag: deprecatedMarkersList.append( marker )
 
-        #dPrint( 'Quiet', debuggingThisModule, conversionDict ); vPrint( 'Quiet', debuggingThisModule, backConversionDict )
-        #dPrint( 'Quiet', debuggingThisModule, "newlineMarkersList", len(newlineMarkersList), newlineMarkersList )
-        #dPrint( 'Quiet', debuggingThisModule, "numberedNewlineMarkersList", len(numberedNewlineMarkersList), numberedNewlineMarkersList )
-        #dPrint( 'Quiet', debuggingThisModule, "combinedNewlineMarkersList", len(combinedNewlineMarkersList), combinedNewlineMarkersList )
-        #dPrint( 'Quiet', debuggingThisModule, "internalMarkersList", len(internalMarkersList), internalMarkersList )
-        #dPrint( 'Quiet', debuggingThisModule, "deprecatedMarkersList", len(deprecatedMarkersList), deprecatedMarkersList )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, conversionDict ); vPrint( 'Quiet', DEBUGGING_THIS_MODULE, backConversionDict )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "newlineMarkersList", len(newlineMarkersList), newlineMarkersList )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "numberedNewlineMarkersList", len(numberedNewlineMarkersList), numberedNewlineMarkersList )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "combinedNewlineMarkersList", len(combinedNewlineMarkersList), combinedNewlineMarkersList )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "internalMarkersList", len(internalMarkersList), internalMarkersList )
+        #dPrint( 'Quiet', DEBUGGING_THIS_MODULE, "deprecatedMarkersList", len(deprecatedMarkersList), deprecatedMarkersList )
         self.__DataDicts = { "rawMarkerDict":rawMarkerDict, "numberedMarkerList":numberedMarkerList, "combinedMarkerDict":combinedMarkerDict,
                                 "conversionDict":conversionDict, "backConversionDict":backConversionDict,
                                 "newlineMarkersList":newlineMarkersList, "numberedNewlineMarkersList":numberedNewlineMarkersList, "combinedNewlineMarkersList":combinedNewlineMarkersList,
@@ -364,15 +355,15 @@ class USFM3MarkersConverter:
         """
         import pickle
 
-        assert self._XMLTree
+        assert len(self._XMLTree)
         self.importDataToPython()
-        assert self.__DataDicts
+        assert len(self.__DataDicts)
 
         if not filepath:
             folder = BibleOrgSysGlobals.DEFAULT_WRITEABLE_DERIVED_DATAFILES_FOLDERPATH
             if not os.path.exists( folder ): os.mkdir( folder )
             filepath = os.path.join( folder, self._filenameBase + '_Tables.pickle' )
-        vPrint( 'Quiet', debuggingThisModule, _("Exporting to {}…").format( filepath ) )
+        vPrint( 'Quiet', DEBUGGING_THIS_MODULE, _("Exporting to {}…").format( filepath ) )
         with open( filepath, 'wb' ) as myFile:
             pickle.dump( self.__DataDicts, myFile )
     # end of pickle
@@ -415,12 +406,12 @@ class USFM3MarkersConverter:
             theFile.write( "], # end of {} ({} entries)\n\n".format( listName, len(theList) ) )
         # end of exportPythonList
 
-        assert self._XMLTree
+        assert len(self._XMLTree)
         self.importDataToPython()
-        assert self.__DataDicts
+        assert len(self.__DataDicts)
 
         if not filepath: filepath = BibleOrgSysGlobals.DEFAULT_WRITEABLE_DERIVED_DATAFILES_FOLDERPATH.joinpath( self._filenameBase + '_Tables.py' )
-        vPrint( 'Quiet', debuggingThisModule, _("Exporting to {}…").format( filepath ) )
+        vPrint( 'Quiet', DEBUGGING_THIS_MODULE, _("Exporting to {}…").format( filepath ) )
         with open( filepath, 'wt', encoding='utf-8' ) as myFile:
             myFile.write( "# {}\n#\n".format( filepath ) )
             myFile.write( "# This UTF-8 file was automatically generated by USFM3Markers.py V{} on {}\n#\n".format( PROGRAM_VERSION, datetime.now() ) )
@@ -456,12 +447,12 @@ class USFM3MarkersConverter:
         """
         import json
 
-        assert self._XMLTree
+        assert len(self._XMLTree)
         self.importDataToPython()
-        assert self.__DataDicts
+        assert len(self.__DataDicts)
 
         if not filepath: filepath = BibleOrgSysGlobals.DEFAULT_WRITEABLE_DERIVED_DATAFILES_FOLDERPATH.joinpath( self._filenameBase + '_Tables.json' )
-        vPrint( 'Quiet', debuggingThisModule, _("Exporting to {}…").format( filepath ) )
+        vPrint( 'Quiet', DEBUGGING_THIS_MODULE, _("Exporting to {}…").format( filepath ) )
         with open( filepath, 'wt', encoding='utf-8' ) as myFile:
             json.dump( self.__DataDicts, myFile, ensure_ascii=False, indent=2 )
     # end of exportDataToJSON
@@ -519,15 +510,15 @@ class USFM3MarkersConverter:
             cFile.write( "]}}; // {} ({} entries)\n\n".format( dictName, len(theDict) ) )
         # end of exportPythonDict
 
-        assert self._XMLTree
+        assert len(self._XMLTree)
         self.importDataToPython()
-        assert self.__DataDicts
+        assert len(self.__DataDicts)
 
         raise Exception( "C export not written yet, sorry." )
         if not filepath: filepath = BibleOrgSysGlobals.DEFAULT_WRITEABLE_DERIVED_DATAFILES_FOLDERPATH.joinpath( self._filenameBase + '_Tables' )
         hFilepath = filepath + '.h'
         cFilepath = filepath + '.c'
-        vPrint( 'Quiet', debuggingThisModule, _("Exporting to {}…").format( cFilepath ) ) # Don't bother telling them about the .h file
+        vPrint( 'Quiet', DEBUGGING_THIS_MODULE, _("Exporting to {}…").format( cFilepath ) ) # Don't bother telling them about the .h file
         ifdefName = self._filenameBase.upper() + "_Tables_h"
 
         with open( hFilepath, 'wt', encoding='utf-8' ) as myHFile, \
@@ -589,7 +580,7 @@ def briefDemo() -> None:
     else: # Must be demo mode
         # Demo the converter object
         umc = USFM3MarkersConverter().loadAndValidate() # Load the XML
-        vPrint( 'Quiet', debuggingThisModule, umc ) # Just print a summary
+        vPrint( 'Quiet', DEBUGGING_THIS_MODULE, umc ) # Just print a summary
 # end of fullDemo
 
 def fullDemo() -> None:
@@ -600,7 +591,8 @@ def fullDemo() -> None:
 # end of fullDemo
 
 if __name__ == '__main__':
-    from multiprocessing import freeze_support
+    from multiprocessing import set_start_method, freeze_support
+    set_start_method('fork') # The default was changed on POSIX systems from 'fork' to 'forkserver' in Python3.14
     freeze_support() # Multiprocessing support for frozen Windows executables
 
     # Configure basic Bible Organisational System (BOS) set-up

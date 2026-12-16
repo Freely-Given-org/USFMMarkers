@@ -78,8 +78,8 @@ mod tests {
 
     fn it_works() {
         use crate::{load_from_json, USFMMarkers};
-        // let data_folderpath = Path::new("/home/robert/Programming/WebDevelopment/OpenScriptures/BibleOrgSys/BibleOrgSys/DataFiles/");
-        let data_folderpath = String::from("/srv/Documents/FreelyGiven/BibleOrgSys/BibleOrgSys/DataFiles/");
+        // let data_folderpath = Path::new("/srv/Programming/WebDevelopment/OpenScriptures/BibleOrgSys/BibleOrgSys/DataFiles/");
+        let data_folderpath = String::from("/srv/FreelyGiven/BibleOrgSys/BibleOrgSys/DataFiles/");
         let usfm_markers: USFMMarkers = load_from_json(&data_folderpath).unwrap();
         assert_eq!(usfm_markers.markerDict["c"].nameEnglish, "Chapter numberr");
     }
